@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maelstrom Protocol — vortex load demo</title>
+<meta name="description" content="In-browser simulation of vortex load: a hot partition attracts more load, debris accumulates, and escaping takes velocity.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%230e2a30'/%3E%3Cpath d='M16 16 m0-11 a11 11 0 1 1-11 11 a8 8 0 1 0 8-8 a5 5 0 1 1-5 5' fill='none' stroke='%23e8b34b' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <p class="kicker">Maelstrom Protocol · research toy</p>
+  <h1>The hot node is a whirlpool.</h1>
+  <p class="lede">Popularity attracts load. Queued and retried work — debris — attracts more.
+  Riding the edge exploits warmth; escaping means shedding faster than the vortex pulls work back.</p>
+  <p class="honest"><strong>Labelled simulation:</strong> this page runs a qualitative in-browser
+  simulation that mirrors the core rules (attraction, debris, escape shedding). It is not the
+  Python benchmark and its numbers are illustrative, not measured results. Every policy below
+  replays the <em>same seeded arrival trace</em> — switch policy and the trace restarts identically.</p>
+</header>
+
+<main>
+  <section class="stage" aria-label="Vortex simulation">
+    <div id="loading" role="status">Loading vortex…</div>
+    <canvas id="vortex" width="720" height="520" aria-label="Animated diagram: eight nodes around a vortex. Request particles travel to nodes; debris orbits the hot node. Counters below state the same information in words."></canvas>
+    <p id="status" class="status" aria-live="polite">Starting…</p>
+    <dl class="counters" aria-label="Counters">
+      <div><dt>Completed</dt><dd id="c-completed">0</dd></div>
+      <div><dt>Dropped</dt><dd id="c-dropped">0</dd></div>
+      <div><dt>Debris now</dt><dd id="c-debris">0</dd></div>
+      <div><dt>Max node share</dt><dd id="c-share">0%</dd></div>
+      <div><dt>Arrivals (same trace)</dt><dd id="c-arrivals">0</dd></div>
+      <div><dt>Tick</dt><dd id="c-tick">0</dd></div>
+    </dl>
+  </section>
+
+  <section class="controls" aria-label="Simulation controls">
+    <fieldset>
+      <legend>Routing policy <span class="hint">(keys 1–4)</span></legend>
+      <div class="row" id="policies" role="group" aria-label="Routing policy">
+        <button type="button" data-policy="balanced" aria-pressed="false">Balanced</button>
+        <button type="button" data-policy="maelstrom" aria-pressed="true">Maelstrom</button>
+        <button type="button" data-policy="edge" aria-pressed="false">Edge-riding</button>
+        <button type="button" data-policy="escape" aria-pressed="false">Escape</button>
+      </div>
+      <p id="policy-note" class="note"></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Scenario</legend>
+      <div class="row" id="scenarios" role="group" aria-label="Scenario">
+        <button type="button" data-scenario="calm" aria-pressed="false">Calm</button>
+        <button type="button" data-scenario="hot" aria-pressed="true">Hot partition</button>
+        <button type="button" data-scenario="retry" aria-pressed="false">Retry storm</button>
+        <button type="button" data-scenario="debris" aria-pressed="false">Debris field</button>
+        <button type="button" data-scenario="shifting" aria-pressed="false">Shifting vortex</button>
+        <button type="button" data-scenario="overload" aria-pressed="false">Overload</button>
+      </div>
+      <p id="scenario-note" class="note"></p>
+    </fieldset>
+
+    <div class="row">
+      <button type="button" id="pause" aria-pressed="false">Pause</button>
+      <button type="button" id="restart">Restart same trace (R)</button>
+      <label class="check"><input type="checkbox" id="reduce-motion"> Reduce motion</label>
+    </div>
+    <p class="note">Seed <span id="seed-label">20261213</span> · 8 nodes · each node serves up to
+    2 requests per tick · queues cap at 16, overflow drops and may return as retry debris.
+    Keyboard: 1–4 policy, R restart, Space pause (outside buttons).</p>
+  </section>
+
+  <section class="explain">
+    <h2>How to read it</h2>
+    <ul>
+      <li><strong>Amber node</strong> — the current hot partition. Its ring grows with queue + debris (vortex depth).</li>
+      <li><strong>Particles</strong> — arriving requests. Curved paths are being pulled toward the hot node.</li>
+      <li><strong>Grey specks orbiting</strong> — debris: failed/retried work that itself attracts more routing.</li>
+      <li><strong>Max node share</strong> — the busiest node's share of all routed arrivals so far. Near 12.5% is even across 8 nodes; a majority share is a vortex.</li>
+    </ul>
+    <p>Try <em>Maelstrom</em> on <em>Retry storm</em>, watch debris and drops climb, then replay the
+    identical trace under <em>Escape</em> on <em>Debris field</em>: past a depth threshold it sheds load and circuit-breaks
+    retries for a cooldown. Balanced load, consistent hashing and circuit breakers already exist —
+    this toy exists to make their failure mode visible, not to replace them.</p>
+  </section>
+</main>
+<footer><p>Maelstrom Protocol · GeltraxGT · MIT · zero external resources on this page</p></footer>
+<noscript><p style="padding:1rem">This demo needs JavaScript for the in-browser simulation. The model: a hot node attracts load proportional to its queue and debris; edge-riding caps affinity; escape sheds and circuit-breaks retries past a depth threshold.</p></noscript>
+<script src="maelstrom.js"></script>
+</body>
+</html>
